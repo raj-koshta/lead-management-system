@@ -1,69 +1,179 @@
-# CodeIgniter 4 Application Starter
+# Backend — Lead Management System API
 
-## What is CodeIgniter?
+The backend is a **CodeIgniter 4** REST API built with PHP. It handles authentication, authorization, validation, lead-management business logic, and communication with the MySQL database.
 
-CodeIgniter is a PHP full-stack web framework that is light, fast, flexible and secure.
-More information can be found at the [official site](https://codeigniter.com).
+## Technology
 
-This repository holds a composer-installable app starter.
-It has been built from the
-[development repository](https://github.com/codeigniter4/CodeIgniter4).
+- PHP with CodeIgniter 4.
+- MySQL.
+- Composer for PHP dependencies.
+- JWT access tokens.
+- Rotating opaque refresh tokens with server-side revocation.
+- CodeIgniter migrations and seeders for database setup.
 
-More information about the plans for version 4 can be found in [CodeIgniter 4](https://forum.codeigniter.com/forumdisplay.php?fid=28) on the forums.
+## Responsibilities
 
-You can read the [user guide](https://codeigniter.com/user_guide/)
-corresponding to the latest version of the framework.
+- Authenticate users and issue access/refresh tokens.
+- Verify JWT signatures and claims on protected endpoints.
+- Rotate refresh tokens and revoke them on refresh/logout.
+- Enforce Admin/User role permissions.
+- Enforce lead ownership for regular users.
+- Validate incoming request data.
+- Provide APIs for dashboard data, leads, follow-up history, and administrative functions.
+- Access application data through CodeIgniter models and services.
 
-## Installation & updates
+## Prerequisites
 
-`composer create-project codeigniter4/appstarter` then `composer update` whenever
-there is a new release of the framework.
+- PHP version supported by the installed CodeIgniter 4 release (PHP 8.2+ for current CI4 releases).
+- Composer.
+- MySQL.
+- Required PHP extensions, including `intl` and `mbstring`.
 
-When updating, check the release notes to see if there are any changes you might need to apply
-to your `app` folder. The affected files can be copied or merged from
-`vendor/codeigniter4/framework/app`.
+XAMPP is suitable for a local Windows development environment.
 
-## Setup
+## Installation
 
-Copy `env` to `.env` and tailor for your app, specifically the baseURL
-and any database settings.
+From the repository root:
 
-## Important Change with index.php
+```bash
+cd backend
+composer install
+```
 
-`index.php` is no longer in the root of the project! It has been moved inside the *public* folder,
-for better security and separation of components.
+If `.env` does not exist, copy the template:
 
-This means that you should configure your web server to "point" to your project's *public* folder, and
-not to the project root. A better practice would be to configure a virtual host to point there. A poor practice would be to point your web server to the project root and expect to enter *public/...*, as the rest of your logic and the
-framework are exposed.
+```bash
+copy env .env
+```
 
-**Please** read the user guide for a better explanation of how CI4 works!
+On macOS/Linux:
 
-## Repository Management
+```bash
+cp env .env
+```
 
-We use GitHub issues, in our main repository, to track **BUGS** and to track approved **DEVELOPMENT** work packages.
-We use our [forum](http://forum.codeigniter.com) to provide SUPPORT and to discuss
-FEATURE REQUESTS.
+## Environment configuration
 
-This repository is a "distribution" one, built by our release preparation script.
-Problems with it can be raised on our forum, or as issues in the main repository.
+Update `backend/.env` with your local database and JWT settings. Example:
 
-## Server Requirements
+```ini
+CI_ENVIRONMENT = development
 
-PHP version 8.2 or higher is required, with the following extensions installed:
+database.default.hostname = localhost
+database.default.database = lead_management
+database.default.username = root
+database.default.password =
+database.default.DBDriver = MySQLi
+database.default.port = 3306
 
-- [intl](http://php.net/manual/en/intl.requirements.php)
-- [mbstring](http://php.net/manual/en/mbstring.installation.php)
+app.baseURL = 'http://localhost:8080/'
+appTimezone = 'Asia/Kolkata'
 
-> [!WARNING]
-> - The end of life date for PHP 7.4 was November 28, 2022.
-> - The end of life date for PHP 8.0 was November 26, 2023.
-> - The end of life date for PHP 8.1 was December 31, 2025.
-> - If you are still using below PHP 8.2, you should upgrade immediately.
-> - The end of life date for PHP 8.2 will be December 31, 2026.
+JWT_SECRET = 'replace-with-a-long-random-secret'
+JWT_ISSUER = 'lead-management-api'
+JWT_AUDIENCE = 'lead-management-client'
+JWT_ACCESS_TTL = 900
+JWT_REFRESH_TTL = 604800
+```
 
-Additionally, make sure that the following extensions are enabled in your PHP:
+Use a strong randomly generated JWT secret and keep it private. Confirm that the key names match those read by your application's config/service classes. Never commit `.env`.
 
-- json (enabled by default - don't turn it off)
-- [mysqlnd](http://php.net/manual/en/mysqlnd.install.php) if you plan to use MySQL
-- [libcurl](http://php.net/manual/en/curl.requirements.php) if you plan to use the HTTP\CURLRequest library
+## Database setup
+
+1. Start MySQL from XAMPP.
+2. Create the database configured in `.env` (for example, `lead_management`).
+3. Run migrations:
+
+```bash
+php spark migrate
+```
+
+4. Run a seeder if it exists. For example:
+
+```bash
+php spark db:seed LeadStatusSeeder
+```
+
+Use the actual seeder class name from your project.
+
+| Table                 | Purpose                                          |
+| --------------------- | ------------------------------------------------ |
+| `users`               | User accounts and roles                          |
+| `lead_statuses`       | Available lead statuses                          |
+| `leads`               | Lead records and ownership                       |
+| `lead_updates`        | Follow-up notes and status history               |
+| `auth_refresh_tokens` | Hashed refresh-token records and lifecycle state |
+
+`auth_refresh_tokens.token_hash` stores the SHA-256 hash of the opaque refresh token. Never store the raw refresh token. JWT access tokens are verified cryptographically and are not stored in this table.
+
+## Run the API
+
+```bash
+php spark serve
+```
+
+The default development address is usually `http://localhost:8080`. API routes are generally under `/api`; `app/Config/Routes.php` is the definitive source for registered endpoints.
+
+## Authentication design
+
+1. The user submits login credentials.
+2. The backend verifies the password hash.
+3. The backend issues a short-lived JWT access token.
+4. The backend generates a cryptographically random opaque refresh token.
+5. Only the refresh token's SHA-256 hash is stored in `auth_refresh_tokens`.
+6. The refresh token is delivered through a secure HttpOnly cookie.
+7. On refresh, the backend validates the presented token, revokes the old token, and issues a replacement.
+8. On logout, the refresh token is revoked.
+
+JWT access-token claims should include issuer, audience, subject, issued-at, not-before, expiration, and a unique token identifier. Pin the expected signing algorithm and validate the signature and claims. JWT payloads are signed, not encrypted; do not put secrets in them.
+
+## Security requirements
+
+- Hash passwords using `password_hash()` and verify them using `password_verify()` (or the framework's supported equivalent).
+- Validate all request data on the backend.
+- Enforce role permissions and record ownership in protected API operations.
+- Use CodeIgniter's database layer and parameterized queries.
+- Prevent refresh-token reuse and revoke rotated tokens.
+- Configure CORS for the exact frontend origin.
+- For cookie-based refresh tokens, use HttpOnly, Secure over HTTPS, and an appropriate SameSite policy; implement CSRF protection for cookie-authenticated requests.
+- Do not expose stack traces, secrets, or sensitive configuration in production.
+
+## Useful commands
+
+```bash
+composer install
+php spark migrate
+php spark migrate:status
+php spark serve
+php spark test
+```
+
+Use commands supported by your installed CodeIgniter version and project configuration.
+
+## Suggested backend organization
+
+```text
+backend/
+├── app/
+│   ├── Config/
+│   ├── Controllers/Api/
+│   ├── Database/
+│   │   ├── Migrations/
+│   │   └── Seeds/
+│   ├── Filters/
+│   ├── Models/
+│   ├── Services/
+│   └── Validation/
+├── public/
+├── tests/
+├── writable/
+├── .env.example
+├── composer.json
+└── README.md
+```
+
+Adjust this tree to match the actual repository structure.
+
+## API documentation
+
+Document implemented endpoints, request bodies, response formats, authentication requirements, and role restrictions in the root `docs/` directory or alongside the API. `app/Config/Routes.php` is the source of truth for routes currently registered.
