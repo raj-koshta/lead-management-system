@@ -6,13 +6,13 @@ use CodeIgniter\Model;
 
 class LeadUpdateModel extends Model
 {
-    protected $table            = 'leadupdates';
+    protected $table            = 'lead_updates';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = [];
+    protected $allowedFields    = ['lead_id', 'status_id', 'message', 'next_interaction_date', 'created_by', 'created_at'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

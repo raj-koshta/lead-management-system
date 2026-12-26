@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { useStore } from "../data/store";
+import { useStore } from "../data/storeContext";
 import { ModeToggle } from "../data/theme";
 import { Modal } from "../components/ui";
 import LeadForm from "../pages/LeadForm";
 import LeadDetails from "../pages/LeadDetails";
 
 export default function AppLayout() {
-  const { user, setUser } = useStore();
+  const { user, logout, showError } = useStore();
   const [open, setOpen] = useState(false);
   const [mini, setMini] = useState(() => localStorage.getItem("rail_mini") === "1");
   const [lead, setLead] = useState(null);
@@ -16,7 +16,7 @@ export default function AppLayout() {
   const openLead = (type, id) => setLead({ type, id });
   const close = () => setLead(null);
   const links = [["/dashboard", "grid-1x2", "Dashboard"], ["/leads", "people", "Leads"],
-  ...(user.role === "admin" ? [["/users", "person-gear", "Users"], ["/statuses", "tags", "Statuses"]] : []),
+  ...(user.role === "admin" ? [["/users", "person-gear", "Users"], ["/statuses", "tags", "Lead Status"]] : []),
   ["/settings", "palette", "Theme settings"]];
   const toggle = () => { localStorage.setItem("rail_mini", mini ? "0" : "1"); setMini(!mini); };
   return (
@@ -31,7 +31,15 @@ export default function AppLayout() {
         <button className="rail-link mt-auto d-none d-lg-flex" title="Collapse or expand" onClick={toggle}>
           <i className={`bi bi-chevron-double-${mini ? "right" : "left"}`} /><span className="label">Collapse</span>
         </button>
-        <button className="rail-link" title="Sign out" onClick={() => { setUser(null); go("/login"); }}>
+        <button className="rail-link" title="Sign out" onClick={async () => {
+          try {
+            await logout();
+            go("/login");
+          } catch (error) {
+            showError(error);
+            go("/login");
+          }
+        }}>
           <i className="bi bi-box-arrow-left" /><span className="label">Sign out</span>
         </button>
       </aside>

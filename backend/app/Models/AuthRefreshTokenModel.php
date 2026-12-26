@@ -6,13 +6,13 @@ use CodeIgniter\Model;
 
 class AuthRefreshTokenModel extends Model
 {
-    protected $table            = 'authrefreshtokens';
+    protected $table            = 'auth_refresh_tokens';
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
     protected $useSoftDeletes   = false;
     protected $protectFields    = true;
-    protected $allowedFields    = [];
+    protected $allowedFields    = ['user_id', 'token_hash', 'expires_at', 'revoked_at', 'created_at'];
 
     protected bool $allowEmptyInserts = false;
     protected bool $updateOnlyChanged = true;

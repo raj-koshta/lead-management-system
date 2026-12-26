@@ -1,18 +1,29 @@
 import { useState } from "react";
-import { useStore } from "../data/store";
+import { useStore } from "../data/storeContext";
 import { Modal, PageHeader } from "../components/ui";
 
 export default function Users() {
-  const { users, user, save, notify } = useStore();
+  const { users, user, saveUser, setUserActive, notify, showError } = useStore();
   const [f, setF] = useState(null);
   const set = (e) => setF({ ...f, [e.target.name]: e.target.value });
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    if (users.some((u) => u.id !== f.id && u.email === f.email)) return notify("That email is already in use");
-    const { password, ...clean } = f;
-    save("users", clean);
-    setF(null);
-    notify("User saved");
+    if (users.some((u) => u.id !== f.id && u.email === f.email)) return notify("That email is already in use", true);
+    try {
+      await saveUser(f);
+      setF(null);
+      notify("User saved");
+    } catch (error) {
+      showError(error);
+    }
+  };
+  const toggleActive = async (account) => {
+    try {
+      await setUserActive(account, !account.active);
+      notify(`User ${account.active ? "deactivated" : "activated"}`);
+    } catch (error) {
+      showError(error);
+    }
   };
   return (
     <>
@@ -25,7 +36,7 @@ export default function Users() {
             <div className="d-flex gap-3 align-items-center mb-3"><span className="avatar">{u.name[0]}</span><div className="min-w-0"><strong>{u.name}</strong><div className="muted small text-truncate">{u.email}</div></div></div>
             <div className="d-flex justify-content-between align-items-center">
               <span className="pill text-capitalize">{u.role}</span>
-              <div className="form-check form-switch"><input type="checkbox" role="switch" className="form-check-input" aria-label={`Active: ${u.name}`} checked={u.active} disabled={u.id === user.id} onChange={() => save("users", { ...u, active: !u.active })} /></div>
+              <div className="form-check form-switch"><input type="checkbox" role="switch" className="form-check-input" aria-label={`Active: ${u.name}`} checked={u.active} disabled={u.id === user.id} onChange={() => toggleActive(u)} /></div>
               <button className="btn btn-sm btn-ghost" onClick={() => setF(u)}><i className="bi bi-pencil me-1" />Edit</button>
             </div>
           </div></div>

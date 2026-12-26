@@ -61,18 +61,21 @@ Enable required PHP extensions, including `intl` and `mbstring`.
 1. Start MySQL from XAMPP.
 2. Open `http://localhost/phpmyadmin`.
 3. Create a database, for example `lead_management`.
-4. Configure the database connection in `backend/.env`.
+4. Copy `backend/.env.example` to `backend/.env`, configure the database, and set a random `JWT_SECRET` of at least 32 bytes. Keep `.env` private.
 5. From the `backend` directory, run:
 
 ```bash
 php spark migrate
 ```
 
-Run your project's seeder if one exists. For example, if the class is named `LeadStatusSeeder`:
+Seed the initial statuses and sample accounts:
 
 ```bash
 php spark db:seed LeadStatusSeeder
+php spark db:seed UserSeeder
 ```
+
+The sample accounts are `admin@example.com` / `Admin@123` and `user@example.com` / `User@123`. Replace these credentials before using the application outside local development.
 
 The schema includes `users`, `lead_statuses`, `leads`, `lead_updates`, and `auth_refresh_tokens`. The authentication table stores only SHA-256 hashes of refresh tokens, not raw tokens or JWT access tokens.
 
@@ -106,6 +109,8 @@ Configure the frontend API base URL in `frontend/.env` using the variable name r
 VITE_API_BASE_URL=http://localhost:8080/api
 ```
 
+The backend allows the frontend origin configured by `FRONTEND_ORIGIN` in `backend/.env` (default `http://localhost:5173`). If Vite uses another port, update that value.
+
 ## Environment and security
 
 - Keep `.env` files out of Git; commit safe `.env.example` templates instead.
@@ -113,6 +118,8 @@ VITE_API_BASE_URL=http://localhost:8080/api
 - Use HTTPS and secure HttpOnly cookies for refresh tokens in production.
 - Configure CORS and CSRF protection correctly when refresh tokens are cookie-based.
 - Enforce roles and lead ownership in the backend; frontend route guards are not security controls.
+
+See [API endpoints](./docs/api-endpoints.md) for the implemented routes and access rules.
 
 ## More information
 

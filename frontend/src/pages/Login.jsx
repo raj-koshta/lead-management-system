@@ -1,20 +1,28 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { useStore } from "../data/store";
+import { useStore } from "../data/storeContext";
 import { ModeToggle } from "../data/theme";
 
 export default function Login() {
-  const { user, setUser, users } = useStore();
-  const [form, setForm] = useState({ email: "admin@example.com", password: "password123" });
+  const { user, login, loadError, showError } = useStore();
+  const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   if (user) return <Navigate to="/dashboard" replace />;
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
-    const found = users.find((u) => u.email === form.email.trim() && u.active);
-    if (!found || form.password !== "password123") return setError("Email or password is incorrect.");
-    setUser(found);
+    setError("");
+    setSubmitting(true);
+    try {
+      await login(form);
+    } catch (requestError) {
+      setError(requestError.response?.data?.message || "Unable to sign in. Check the API connection and try again.");
+      showError(requestError);
+    } finally {
+      setSubmitting(false);
+    }
   };
   return (
     <div className="login">
@@ -23,6 +31,7 @@ export default function Login() {
         <div className="brand mb-3"><i className="bi bi-stars logo" /><span>LeadFlow</span></div>
         <h1 className="h4 fw-bold">Welcome back</h1>
         <p className="muted">Sign in to manage your leads.</p>
+        {loadError && <div className="alert alert-warning py-2">{loadError}</div>}
         {error && <div className="alert alert-danger py-2">{error}</div>}
         <label className="form-label" htmlFor="email">Email</label>
         <input id="email" type="email" required className="form-control mb-3" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
@@ -31,8 +40,8 @@ export default function Login() {
           <input id="password" type={show ? "text" : "password"} required className="form-control" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           <button type="button" className="btn btn-ghost" aria-label="Show or hide password" onClick={() => setShow(!show)}><i className={`bi bi-eye${show ? "-slash" : ""}`} /></button>
         </div>
-        <button className="btn btn-glow w-100">Sign in</button>
-        <p className="muted small mt-3 mb-0">Demo: admin@example.com or user@example.com, password123</p>
+        <button className="btn btn-glow w-100" disabled={submitting}>{submitting ? "Signing in…" : "Sign in"}</button>
+        <p className="muted small mt-3 mb-0">Use the credentials created by the backend seeders.</p>
       </form>
     </div>
   );

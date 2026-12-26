@@ -2,6 +2,9 @@
 
 namespace App\Filters;
 
+use App\Models\UserModel;
+use App\Services\AuthContext;
+use App\Services\AuthService;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -25,7 +28,30 @@ class AuthFilter implements FilterInterface
      */
     public function before(RequestInterface $request, $arguments = null)
     {
-        //
+        AuthContext::clear();
+        $header = $request->getHeaderLine('Authorization');
+        if (!preg_match('/^Bearer\s+(\S+)$/i', $header, $matches)) {
+            return service('response')->setStatusCode(401)->setJSON([
+                'status' => false,
+                'message' => 'Authentication is required.',
+            ]);
+        }
+
+        $identity = (new AuthService())->verifyAccessToken($matches[1]);
+        $user = $identity === null ? null : (new UserModel())->find($identity['id']);
+        if ($user === null || (int) $user['is_active'] !== 1) {
+            return service('response')->setStatusCode(401)->setJSON([
+                'status' => false,
+                'message' => 'The access token is invalid or expired.',
+            ]);
+        }
+
+        AuthContext::setUser([
+            'id' => (int) $user['id'],
+            'name' => $user['name'],
+            'email' => $user['email'],
+            'role' => $user['role'],
+        ]);
     }
 
     /**

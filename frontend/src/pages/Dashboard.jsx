@@ -1,23 +1,28 @@
 import { Link, useOutletContext } from "react-router-dom";
-import { useStore } from "../data/store";
+import { useStore } from "../data/storeContext";
 import { Badge, Empty, PageHeader } from "../components/ui";
 
 export default function Dashboard() {
   const openLead = useOutletContext();
-  const { visible, statuses, user } = useStore();
-  const count = (name) => visible.filter((l) => l.status === name).length;
-  const upcoming = visible.filter((l) => l.next).sort((a, b) => a.next.localeCompare(b.next));
-  const recent = [...visible].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5);
-  const total = visible.length || 1;
-  let end = 0;
-  const slices = statuses.map((s, i) => {
-    const color = `color-mix(in srgb, var(--primary) ${100 - i * (100 / Math.max(1, statuses.length - 1))}%, var(--secondary))`;
-    const start = end;
-    end += (count(s.name) / total) * 100;
-    return { ...s, color, range: `${color} ${start}% ${end}%` };
-  });
-  const stats = [["people", "Total leads", visible.length], ["calendar-check", "Follow-ups", upcoming.length],
-  ["trophy", "Converted", count("Converted")], ["graph-up-arrow", "Conversion rate", `${Math.round((count("Converted") / total) * 100)}%`]];
+  const { statuses, user, dashboard } = useStore();
+  const count = (id) => Number(dashboard?.statusCounts.find((item) => item.id === id)?.count || 0);
+  const upcoming = dashboard?.upcoming || [];
+  const recent = dashboard?.recent || [];
+  const total = dashboard?.totalLeads || 0;
+  const denominator = total || 1;
+  const slices = statuses.reduce((result, status, index) => {
+    const color = `color-mix(in srgb, var(--primary) ${100 - index * (100 / Math.max(1, statuses.length - 1))}%, var(--secondary))`;
+    const start = result.end;
+    const statusCount = count(status.id);
+    const end = start + (statusCount / denominator) * 100;
+    return {
+      end,
+      items: [...result.items, { ...status, color, count: statusCount, range: `${color} ${start}% ${end}%` }],
+    };
+  }, { end: 0, items: [] }).items;
+  const converted = slices.find((status) => status.name === "Converted")?.count || 0;
+  const stats = [["people", "Total leads", total], ["calendar-check", "Follow-ups", upcoming.length],
+  ["trophy", "Converted", converted], ["graph-up-arrow", "Conversion rate", `${Math.round((converted / denominator) * 100)}%`]];
   const list = (title, rows, date) => (
     <div className="col-lg-6">
       <section className="glass p-4 h-100">
@@ -46,14 +51,14 @@ export default function Dashboard() {
         ))}
         <div className="col-12">
           <section className="glass p-4 d-flex flex-wrap align-items-center gap-4">
-            <div className="donut" role="img" aria-label="Leads by status" style={{ background: `conic-gradient(${visible.length ? slices.map((s) => s.range).join() : "var(--line) 0 100%"})` }}>
-              <b>{visible.length}</b>
+            <div className="donut" role="img" aria-label="Leads by status" style={{ background: `conic-gradient(${total ? slices.map((s) => s.range).join() : "var(--line) 0 100%"})` }}>
+              <b>{total}</b>
             </div>
             <div className="flex-grow-1 legend">
-              {slices.map((s) => <Link key={s.id} to={`/leads?status=${s.name}`} className="row-link">
+              {slices.map((s) => <Link key={s.id} to={`/leads?status=${s.id}`} className="row-link">
                 <i className="dot" style={{ background: s.color }} />
                 <span className="flex-grow-1">{s.name}</span>
-                <strong>{count(s.name)}</strong>
+                <strong>{s.count}</strong>
               </Link>)}
             </div>
           </section></div>

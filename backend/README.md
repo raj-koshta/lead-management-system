@@ -40,21 +40,21 @@ cd backend
 composer install
 ```
 
-If `.env` does not exist, copy the template:
+If `.env` does not exist, copy the project template:
 
 ```bash
-copy env .env
+copy .env.example .env
 ```
 
 On macOS/Linux:
 
 ```bash
-cp env .env
+cp .env.example .env
 ```
 
 ## Environment configuration
 
-Update `backend/.env` with your local database and JWT settings. Example:
+Update `backend/.env` with your local database settings and replace `JWT_SECRET` with at least 32 random bytes. See `.env.example` for all supported keys.
 
 ```ini
 CI_ENVIRONMENT = development
@@ -69,11 +69,12 @@ database.default.port = 3306
 app.baseURL = 'http://localhost:8080/'
 appTimezone = 'Asia/Kolkata'
 
-JWT_SECRET = 'replace-with-a-long-random-secret'
-JWT_ISSUER = 'lead-management-api'
-JWT_AUDIENCE = 'lead-management-client'
+JWT_SECRET = 'replace-with-at-least-32-random-bytes'
+JWT_ISSUER = 'http://localhost:8080'
+JWT_AUDIENCE = 'lead-management-react'
 JWT_ACCESS_TTL = 900
 JWT_REFRESH_TTL = 604800
+FRONTEND_ORIGIN = 'http://localhost:5173'
 ```
 
 Use a strong randomly generated JWT secret and keep it private. Confirm that the key names match those read by your application's config/service classes. Never commit `.env`.
@@ -88,13 +89,14 @@ Use a strong randomly generated JWT secret and keep it private. Confirm that the
 php spark migrate
 ```
 
-4. Run a seeder if it exists. For example:
+4. Seed the starter statuses and local demo accounts:
 
 ```bash
 php spark db:seed LeadStatusSeeder
+php spark db:seed UserSeeder
 ```
 
-Use the actual seeder class name from your project.
+Local login credentials: `admin@example.com` / `Admin@123` and `user@example.com` / `User@123`. Change them before using the system outside local development.
 
 | Table                 | Purpose                                          |
 | --------------------- | ------------------------------------------------ |
@@ -112,7 +114,7 @@ Use the actual seeder class name from your project.
 php spark serve
 ```
 
-The default development address is usually `http://localhost:8080`. API routes are generally under `/api`; `app/Config/Routes.php` is the definitive source for registered endpoints.
+The default development address is usually `http://localhost:8080`. API routes are generally under `/api`; `app/Config/Routes.php` is the definitive source for registered endpoints. The endpoint list and permissions are also in [`docs/api-endpoints.md`](../docs/api-endpoints.md).
 
 ## Authentication design
 

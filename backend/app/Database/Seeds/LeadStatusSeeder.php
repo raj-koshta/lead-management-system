@@ -19,13 +19,12 @@ class LeadStatusSeeder extends Seeder
 
         $now = date('Y-m-d H:i:s');
 
-        foreach ($statuses as &$status) {
-            $status['created_at'] = $now;
-            $status['updated_at'] = $now;
+        $table = $this->db->table('lead_statuses');
+        foreach ($statuses as $status) {
+            if ($table->where('name', $status['name'])->countAllResults() > 0) {
+                continue;
+            }
+            $table->insert($status + ['created_at' => $now, 'updated_at' => $now]);
         }
-
-        unset($status);
-
-        $this->db->table('lead_statuses')->insertBatch($statuses);
     }
 }
