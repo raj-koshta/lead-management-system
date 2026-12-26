@@ -75,6 +75,8 @@ php spark db:seed LeadStatusSeeder
 php spark db:seed UserSeeder
 ```
 
+Alternatively, after creating `lead_management`, import `database/01_schema.sql` and then `database/02_seed_data.sql` from phpMyAdmin or MySQL CLI. The SQL seed is re-runnable and includes the migration history used by the application.
+
 The sample accounts are `admin@example.com` / `Admin@123` and `user@example.com` / `User@123`. Replace these credentials before using the application outside local development.
 
 The schema includes `users`, `lead_statuses`, `leads`, `lead_updates`, and `auth_refresh_tokens`. The authentication table stores only SHA-256 hashes of refresh tokens, not raw tokens or JWT access tokens.

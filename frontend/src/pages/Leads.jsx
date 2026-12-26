@@ -14,9 +14,22 @@ export default function Leads() {
   const [del, setDel] = useState(null);
   const [report, setReport] = useState(null);
   const q = params.get("q") || "";
+  const [search, setSearch] = useState({ query: q, value: q });
+  if (search.query !== q) setSearch({ query: q, value: q });
+  const searchInput = search.value;
   const status = params.get("status") || "";
   const isAdmin = user.role === "admin";
   const page = Math.min(Number(params.get("page")) || 1, pagination.total_pages);
+
+  useEffect(() => {
+    if (searchInput === q) return undefined;
+
+    const timer = setTimeout(() => {
+      setParams({ q: searchInput, status, page: 1 });
+    }, 300);
+
+    return () => clearTimeout(timer);
+  }, [searchInput, q, status, setParams]);
 
   useEffect(() => {
     const statusId = statuses.find((item) => item.name === status)?.id || status;
@@ -86,7 +99,7 @@ export default function Leads() {
       <div className="glass solid p-3">
         <div className="row g-2 mb-3">
           <div className="col-md-7">
-            <input className="form-control" placeholder="Search name or phone" aria-label="Search" value={q} onChange={(e) => update({ q: e.target.value })} />
+            <input className="form-control" placeholder="Search name or phone" aria-label="Search" value={searchInput} onChange={(e) => setSearch({ query: q, value: e.target.value })} />
           </div>
           <div className="col-8 col-md-3">
             <select className="form-select" aria-label="Status filter" value={statuses.find((item) => item.name === status)?.id || status} onChange={(e) => update({ status: e.target.value })}>

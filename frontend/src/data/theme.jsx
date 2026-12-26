@@ -1,8 +1,5 @@
-import { createContext, useContext, useLayoutEffect, useState } from "react";
-
-const Ctx = createContext();
-export const useTheme = () => useContext(Ctx);
-export const defaults = { mode: "dark", primary: "#7c6cff", secondary: "#14b8a6" };
+import { useLayoutEffect, useState } from "react";
+import { Ctx, defaults, useTheme } from "./themeContext";
 
 const load = () => {
   try { return { ...defaults, ...JSON.parse(localStorage.getItem("theme")) }; }
