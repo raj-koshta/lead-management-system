@@ -4,7 +4,7 @@ import { useStore } from "../data/storeContext";
 import { ModeToggle } from "../data/theme";
 
 export default function Login() {
-  const { user, login, loadError, showError } = useStore();
+  const { user, login, showError } = useStore();
   const [form, setForm] = useState({ email: "", password: "" });
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -31,8 +31,6 @@ export default function Login() {
         <div className="brand mb-3"><i className="bi bi-stars logo" /><span>LeadFlow</span></div>
         <h1 className="h4 fw-bold">Welcome back</h1>
         <p className="muted">Sign in to manage your leads.</p>
-        {loadError && <div className="alert alert-warning py-2">{loadError}</div>}
-        {error && <div className="alert alert-danger py-2">{error}</div>}
         <label className="form-label" htmlFor="email">Email</label>
         <input id="email" type="email" required className="form-control mb-3" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <label className="form-label" htmlFor="password">Password</label>

@@ -27,6 +27,9 @@ class AuthController extends BaseApiController
         if ($tokens === null) {
             return $this->failure('Email or password is incorrect.', 401);
         }
+        if (($tokens['inactive'] ?? false) === true) {
+            return $this->failure('Your account has been deactivated. Please contact your administrator.', 403);
+        }
 
         $this->setRefreshCookie($tokens['refresh_token'], $tokens['refresh_expires_in']);
         unset($tokens['refresh_token'], $tokens['refresh_expires_in']);

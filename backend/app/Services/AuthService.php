@@ -56,8 +56,12 @@ class AuthService
     {
         $user = (new UserModel())->where('email', strtolower(trim($email)))->first();
 
-        if ($user === null || (int) $user['is_active'] !== 1 || !password_verify($password, $user['password_hash'])) {
+        if ($user === null || !password_verify($password, $user['password_hash'])) {
             return null;
+        }
+
+        if ((int) $user['is_active'] !== 1) {
+            return ['inactive' => true];
         }
 
         return $this->issueTokens($user);
